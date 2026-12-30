@@ -125,3 +125,44 @@ test('replacing Account layouts keeps Contact and distinct record type assignmen
     assert.equal(result.layoutAssignments.length, 3);
     assert.deepEqual(new Set(result.layoutAssignments), new Set([contact, ...account]));
 });
+
+function profileProject(t, profile) {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'sfp profile '));
+    t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+    const source = path.join(cwd, 'force-app', 'main', 'default');
+    for (const dir of ['profiles', 'classes']) fs.mkdirSync(path.join(source, dir), { recursive: true });
+    fs.writeFileSync(path.join(cwd, 'sfdx-project.json'), JSON.stringify({
+        packageDirectories: [{ path: 'force-app', default: true }], sourceApiVersion: '64.0'
+    }));
+    fs.writeFileSync(path.join(source, 'classes', 'Orders.cls'), 'public class Orders {}');
+    fs.writeFileSync(path.join(source, 'classes', 'Orders.cls-meta.xml'),
+        '<ApexClass xmlns="http://soap.sforce.com/2006/04/metadata"><apiVersion>64.0</apiVersion><status>Active</status></ApexClass>');
+    const filename = 'Support.profile-meta.xml';
+    const input = path.join(source, 'profiles', filename);
+    fs.writeFileSync(input, profile);
+    const output = path.join(cwd, 'clean', filename);
+    const result = require('node:child_process').spawnSync(process.execPath, [
+        path.resolve(__dirname, '../bin/run'), 'profile:reconcile', '--sourceonly',
+        '-f', 'force-app', '-n', 'Support', '-d', 'clean'
+    ], { cwd, encoding: 'utf8', timeout: 60000 });
+    if (result.error) throw result.error;
+    assert.equal(fs.readFileSync(input, 'utf8'), profile, 'destination mode must preserve source XML');
+    return { status: result.status, log: result.stdout + result.stderr, output };
+}
+
+test('offline reconciliation retains only locally available classes without requiring an org', async t => {
+    const result = profileProject(t, `<Profile xmlns="http://soap.sforce.com/2006/04/metadata">
+        <classAccesses><apexClass>Orders</apexClass><enabled>true</enabled></classAccesses>
+        <classAccesses><apexClass>DeletedClass</apexClass><enabled>true</enabled></classAccesses>
+    </Profile>`);
+    assert.equal(result.status, 0, result.log);
+    const { Profile } = await parseStringPromise(fs.readFileSync(result.output, 'utf8'));
+    assert.deepEqual(Profile.classAccesses, [{ apexClass: ['Orders'], enabled: ['true'] }]);
+});
+
+test('invalid profile XML fails the command with the affected filename and no output', t => {
+    const result = profileProject(t, '<Profile><classAccesses></Profile>');
+    assert.notEqual(result.status, 0, result.log);
+    assert.match(result.log, /Support\.profile-meta\.xml/);
+    assert.equal(fs.existsSync(result.output), false);
+});
