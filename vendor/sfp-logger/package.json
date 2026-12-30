@@ -1,0 +1,13 @@
+{
+    "name": "@flxbl-io/sfp-logger",
+    "version": "5.0.1",
+    "private": true,
+    "license": "MIT",
+    "main": "lib/SFPLogger.js",
+    "types": "lib/SFPLogger.d.ts",
+    "dependencies": {
+        "chalk": "^4.1.2",
+        "fs-extra": "^11.1.0",
+        "strip-ansi": "^6.0.1"
+    }
+}

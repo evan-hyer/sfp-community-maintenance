@@ -19,7 +19,7 @@ describe('Given a search directory', () => {
     });
 });
 
-const expectedFiles = ['b/b1.file', 'b/c/c1.file', 'b/c/c2.file', 'b/d/d1.file', 'b/d/x/x1.file', 'b/e/e1.file'];
+const expectedFiles = ['b/b1.file', 'b/c/c1.file', 'b/c/c2.file', 'b/d/d1.file', 'b/d/x/x1.file', 'b/e/e1.file'].map(file => path.normalize(file));
 const expectedFilesIncludingDirs = [
     'b',
     'b/b1.file',
@@ -32,4 +32,4 @@ const expectedFilesIncludingDirs = [
     'b/d/x/x1.file',
     'b/e',
     'b/e/e1.file',
-];
+].map(file => path.normalize(file));

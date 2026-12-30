@@ -3,7 +3,7 @@ FROM ubuntu:24.04
 
 
 ARG GIT_COMMIT
-ARG NODE_MAJOR=22
+ARG NODE_MAJOR=26
 ARG SFP_VERSION
 
 LABEL org.opencontainers.image.description "sfp is a build system for modular development in Salesforce."
