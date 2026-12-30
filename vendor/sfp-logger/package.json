@@ -6,8 +6,7 @@
     "main": "lib/SFPLogger.js",
     "types": "lib/SFPLogger.d.ts",
     "dependencies": {
-        "chalk": "^4.1.2",
-        "fs-extra": "^11.1.0",
-        "strip-ansi": "^6.0.1"
+        "chalk": "6.0.1",
+        "fs-extra": "^11.1.0"
     }
 }

@@ -19,7 +19,7 @@ describe('Given a release definition, validateReleaseDefinition', () => {
 
         expect(async () => {
             await ReleaseDefinitionLoader.loadReleaseDefinition('path');
-        }).rejects.toThrowError();
+        }).rejects.toThrow();
     });
 
     it('should throw if release field is missing', async () => {
@@ -30,7 +30,7 @@ describe('Given a release definition, validateReleaseDefinition', () => {
 
         expect(async () => {
             await ReleaseDefinitionLoader.loadReleaseDefinition('path');
-        }).rejects.toThrowError();
+        }).rejects.toThrow();
     });
 
     it('should not throw an error for valid package dependency', async () => {
@@ -58,7 +58,7 @@ describe('Given a release definition, validateReleaseDefinition', () => {
 
         expect(async () => {
             await ReleaseDefinitionLoader.loadReleaseDefinition('path');
-        }).rejects.toThrowError();
+        }).rejects.toThrow();
     });
 
     it('should not throw an error for valid release parameters', async () => {
@@ -86,7 +86,7 @@ describe('Given a release definition, validateReleaseDefinition', () => {
 
         expect(async () => {
             await ReleaseDefinitionLoader.loadReleaseDefinition('path');
-        }).rejects.toThrowError();
+        }).rejects.toThrow();
     });
 
     it('should not throw an error for valid changelog parameters', async () => {

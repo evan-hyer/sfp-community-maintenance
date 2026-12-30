@@ -105,7 +105,7 @@ export default abstract class SfpCommand extends Command {
         else
         {
             //Disable pretty printing in json mode
-            const chalk = require('chalk')
+            const chalk = require('chalk').default
             chalk.level = 0;
         }
 

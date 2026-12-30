@@ -1,4 +1,3 @@
-import { jest, expect } from '@jest/globals';
 const fs = require('fs');
 import { ConsoleLogger } from '@flxbl-io/sfp-logger';
 import PackageDiffImpl, { PackageDiffOptions } from '../../../src/core/package/diff/PackageDiffImpl';
@@ -58,7 +57,7 @@ describe('Determines whether a given package has changed', () => {
             'UNKNOWN-PACKAGE',
             null,
         );
-        expect(() => packageDiffImpl.exec()).rejects.toThrowError();
+        expect(() => packageDiffImpl.exec()).rejects.toThrow();
     });
 
     it('should return true if package metadata has changed', async () => {

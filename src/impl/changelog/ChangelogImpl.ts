@@ -4,8 +4,8 @@ import ChangelogMarkdownGenerator from './ChangelogMarkdownGenerator';
 import ReleaseChangelogUpdater from './ReleaseChangelogUpdater';
 import * as fs from 'fs-extra';
 import path = require('path');
-import { marked } from 'marked';
-const TerminalRenderer = require('marked-terminal');
+import { Marked } from 'marked';
+import { markedTerminal } from 'marked-terminal';
 const retry = require('async-retry');
 import { GitError } from 'simple-git';
 import SfpPackage from '../../core/package/SfpPackage';
@@ -13,13 +13,6 @@ import SFPLogger, { LoggerLevel, ConsoleLogger, Logger } from '@flxbl-io/sfp-log
 import SfpPackageBuilder from '../../core/package/SfpPackageBuilder';
 import Git from '../../core/git/Git';
 import FileOutputHandler from '../../outputs/FileOutputHandler';
-
-
-
-marked.setOptions({
-    // Define custom renderer
-    renderer: new TerminalRenderer(),
-});
 
 export default class ChangelogImpl {
     constructor(
@@ -137,7 +130,7 @@ export default class ChangelogImpl {
 
             // Preview changelog in console
             SFPLogger.log(
-                marked(new ChangelogMarkdownGenerator(releaseChangelog, this.workItemUrl, 1, false).generate()),
+                await new Marked(markedTerminal()).parse(new ChangelogMarkdownGenerator(releaseChangelog, this.workItemUrl, 1, false).generate()),
                 LoggerLevel.INFO,
                 this.logger
             );

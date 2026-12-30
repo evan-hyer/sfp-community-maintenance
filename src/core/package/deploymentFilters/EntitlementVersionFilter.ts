@@ -3,7 +3,7 @@ import SFPOrg from '../../org/SFPOrg';
 import QueryHelper from '../../queryHelper/QueryHelper';
 import SFPLogger, { Logger, LoggerLevel } from '@flxbl-io/sfp-logger';
 import { DeploymentFilter } from './DeploymentFilter';
-import * as fs from 'fs-extra';
+import fs from 'fs-extra';
 import SettingsFetcher from '../../metadata/SettingsFetcher';
 import { PackageType } from '../SfpPackage';
 const { XMLBuilder } = require('fast-xml-parser');

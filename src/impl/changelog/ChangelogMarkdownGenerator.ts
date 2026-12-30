@@ -1,7 +1,7 @@
 import { ReleaseChangelog, Release, org } from './ReleaseChangelog';
 import { URL } from 'url';
 import { EOL } from 'os';
-const markdownTable = require('markdown-table');
+import { markdownTable } from 'markdown-table';
 
 export default class ChangelogMarkdownGenerator {
     constructor(

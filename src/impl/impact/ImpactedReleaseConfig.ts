@@ -1,5 +1,6 @@
+import type ReleaseConfig from '../release/ReleaseConfig';
 import * as fs from 'fs-extra';
-const yaml = require('js-yaml');
+import { loadConfig } from '../../utils/ConfigYaml';
 import path from 'path';
 
 export default class ImpactedRelaseConfigResolver {
@@ -10,7 +11,7 @@ export default class ImpactedRelaseConfigResolver {
         fs.readdirSync(configDir).forEach((file) => {
             const filePath = path.join(configDir, file);
             const fileContent = fs.readFileSync(filePath, 'utf8');
-            const releaseConfig = yaml.load(fileContent);
+            const releaseConfig = loadConfig<ReleaseConfig>(fileContent);
 
             if (releaseConfig.releaseName) {
                 let releaseImpactedPackages = [];

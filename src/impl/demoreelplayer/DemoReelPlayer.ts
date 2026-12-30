@@ -1,17 +1,12 @@
 import path = require('path');
 import * as fs from 'fs-extra';
-import { marked } from 'marked';
-const TerminalRenderer = require('marked-terminal');
+import { Marked } from 'marked';
+import { markedTerminal } from 'marked-terminal';
 import { delay } from '../../core/utils/Delay';
 
 export default class DemoReelPlayer {
     public async execute(demoReelFolderPath: string) {
-        //Define renderer
-        marked.setOptions({
-            // Define custom renderer
-            renderer: new TerminalRenderer(),
-        });
-
+        const markdown = new Marked(markedTerminal());
         let demoReel: demoReel = fs.readJSONSync(path.join(demoReelFolderPath, 'demo.json'), {
             encoding: 'UTF-8',
         });
@@ -30,7 +25,7 @@ export default class DemoReelPlayer {
                 while (count <= response.repeat) {
                     await delay(response.preDelay);
                     if (ext === '.md') {
-                        console.log(marked(data));
+                        console.log(await markdown.parse(data));
                     } else {
                         console.log(data);
                     }
@@ -40,7 +35,7 @@ export default class DemoReelPlayer {
             } else {
                 await delay(response.preDelay);
                 if (ext === '.md') {
-                    console.log(marked(data));
+                    console.log(await markdown.parse(data));
                 } else {
                     console.log(data);
                 }

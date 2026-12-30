@@ -18,11 +18,10 @@ import {
     TestLevel,
     TestResult,
     TestService,
-    JUnitReporter,
-    Progress,
+    formatJUnit,
     ApexTestProgressValue,
+    ApexTestProgressReporter,
     CancellationTokenSource,
-    ApexTestResultOutcome,
     ApexTestResultData,
     CodeCoverageResult,
 } from '@salesforce/apex-node';
@@ -246,7 +245,7 @@ export default class TriggerApexTests {
         } else if (testOptions instanceof RunSpecifiedTestsOption) {
             ({ translatedTestLevel, tests } = await this.getTranslatedOptionsForSpecifiedTests(testOptions));
         } else if (testOptions instanceof RunApexTestSuitesOption) {
-            translatedTestLevel = TestLevel.RunSpecifiedTests;
+            translatedTestLevel = 'RunSpecifiedTests';
             suites = (testOptions as RunApexTestSuitesOption).suiteNames;
             SFPLogger.log(
                 `Test Suites to be executed: ${COLOR_KEY_MESSAGE(suites)}`,
@@ -254,7 +253,7 @@ export default class TriggerApexTests {
                 this.fileLogger
             );
         } else if (testOptions instanceof RunLocalTests) {
-            translatedTestLevel = TestLevel.RunLocalTests;
+            translatedTestLevel = 'RunLocalTests';
             SFPLogger.log(
                 `Triggering all ${COLOR_KEY_MESSAGE(`local tests`)} in the org`,
                 LoggerLevel.INFO,
@@ -266,7 +265,7 @@ export default class TriggerApexTests {
                 LoggerLevel.INFO,
                 this.fileLogger
             );
-            translatedTestLevel = TestLevel.RunAllTestsInOrg;
+            translatedTestLevel = 'RunAllTestsInOrg';
         }
         return { translatedTestLevel, tests, suites };
     }
@@ -306,7 +305,7 @@ export default class TriggerApexTests {
     }
 
     private async getTranslatedOptionsForSpecifiedTests(testOptions: RunSpecifiedTestsOption) {
-        let translatedTestLevel = TestLevel.RunSpecifiedTests;
+        let translatedTestLevel: TestLevel = 'RunSpecifiedTests';
         let tests = testOptions.specifiedTests;
         SFPLogger.log(`Tests to be executed: ${COLOR_KEY_MESSAGE(tests)}`, LoggerLevel.INFO, this.fileLogger);
         SFPLogger.log(
@@ -343,7 +342,7 @@ export default class TriggerApexTests {
             this.fileLogger,
             testOptions.synchronous == true ? true : false
         );
-        let translatedTestLevel = TestLevel.RunSpecifiedTests;
+        let translatedTestLevel: TestLevel = 'RunSpecifiedTests';
         let tests = testOptions.specifiedTests;
         SFPLogger.log(`Tests to be executed: ${COLOR_KEY_MESSAGE(tests)}`, LoggerLevel.INFO, this.fileLogger);
         return { translatedTestLevel, tests };
@@ -362,7 +361,7 @@ export default class TriggerApexTests {
 
             let testToBeTriggered: string[] = [];
             for (const test of modifiedTestResult.tests) {
-                if (test.outcome == ApexTestResultOutcome.Fail) {
+                if (test.outcome == 'Fail') {
                     //Check for messages
                     if (
                         test.message.includes(`Your request exceeded the time limit for processing`) ||
@@ -378,7 +377,7 @@ export default class TriggerApexTests {
                     }
                 }
 
-                if (test.outcome == ApexTestResultOutcome.Pass) {
+                if (test.outcome == 'Pass') {
                     if (
                         !test.perClassCoverage &&
                         (this.coverageOptions.isPackageCoverageToBeValidated ||
@@ -524,9 +523,9 @@ export default class TriggerApexTests {
         testResult.summary.skipped = 0;
 
         for (const test of testResult.tests) {
-            if (test.outcome === ApexTestResultOutcome.Pass) testResult.summary.passing++;
-            else if (test.outcome === ApexTestResultOutcome.Fail) testResult.summary.failing++;
-            else if (test.outcome === ApexTestResultOutcome.Skip) testResult.summary.skipped++;
+            if (test.outcome === 'Pass') testResult.summary.passing++;
+            else if (test.outcome === 'Fail') testResult.summary.failing++;
+            else if (test.outcome === 'Skip') testResult.summary.skipped++;
         }
 
         if (testResult.summary.failing > 0) testResult.summary.outcome = 'Failed';
@@ -638,7 +637,7 @@ export default class TriggerApexTests {
                 `test-result-${testResult.summary.testRunId}-junit.xml`
             )}`
         );
-        let reportAsJUnitReport = new JUnitReporter().format(testResult);
+        let reportAsJUnitReport = formatJUnit(testResult);
         fs.writeFileSync(
             path.join(this.testOptions.outputdir, `test-result-${testResult.summary.testRunId}-junit.xml`),
             reportAsJUnitReport
@@ -741,7 +740,7 @@ export default class TriggerApexTests {
         });
     }
 }
-export class ProgressReporter implements Progress<ApexTestProgressValue> {
+export class ProgressReporter implements ApexTestProgressReporter {
     private lastExecutedTime;
     constructor(private logger: Logger) {
         this.lastExecutedTime = Date.now();
