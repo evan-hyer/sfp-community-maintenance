@@ -29,7 +29,7 @@ export default class ReleaseDefinitionLoader {
         //Check whether path contains gitRef
         let releaseDefinition: ReleaseDefinition;
         try {
-            if (pathToReleaseDefinition.includes(':')) {
+            if (!path.isAbsolute(pathToReleaseDefinition) && pathToReleaseDefinition.includes(':')) {
                 let git = await Git.initiateRepo();
                 await git.fetch();
                 let releaseFile = await git.show([pathToReleaseDefinition]);

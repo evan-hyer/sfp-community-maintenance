@@ -198,7 +198,8 @@
         "clean": "rimraf ./lib && rimraf tsconfig.tsbuildinfo",
         "compile": "tsc -b tsconfig.json",
         "snyk-protect": "snyk protect",
-        "test": "cross-env FORCE_COLOR=true jest --silent --verbose --coverage --detectOpenHandles"
+        "test": "cross-env FORCE_COLOR=true jest --silent --verbose --coverage --detectOpenHandles",
+        "coverage:check": "jest --config jest.coverage.config.js --runInBand --silent"
     },
     "snyk": true,
     "bundleDependencies": [

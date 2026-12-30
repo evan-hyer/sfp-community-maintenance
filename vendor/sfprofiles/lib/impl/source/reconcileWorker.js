@@ -108,7 +108,7 @@ class ReconcileWorker {
                 return result;
             })
                 .catch((error) => {
-                sfp_logger_1.default.log(`Error while processing file ${profileComponent.path}.\n${error}`, sfp_logger_1.LoggerLevel.ERROR);
+                reject(new Error("Error processing " + profileComponent.path + ": " + error.message, { cause: error }));
             });
         });
         return reconcilePromise;

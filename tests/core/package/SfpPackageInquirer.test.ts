@@ -1,5 +1,5 @@
 import { expect } from '@jest/globals';
-import SfpPackage from '../../../lib/core/package/SfpPackage';
+import SfpPackage from '../../../src/core/package/SfpPackage';
 import SfpPackageInquirer from '../../../src/core/package/SfpPackageInquirer';
 
 describe('validateArtifactsSourceRepository', () => {

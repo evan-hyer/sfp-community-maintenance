@@ -25,7 +25,7 @@ export default class UserDefinedExternalDependencyMap {
         let updatedProjectConfig = await _.cloneDeep(projectConfig);
         let externalPackageResolver = new ExternalPackage2DependencyResolver(connToDevHub, projectConfig, null);
 
-        let externalDependencyMap = this.fetchDependencyEntries(projectConfig);
+        let externalDependencyMap = this.fetchDependencyEntries(updatedProjectConfig);
 
         let externalPackage2s = await externalPackageResolver.resolveExternalPackage2DependenciesToVersions();
 

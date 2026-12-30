@@ -10,7 +10,7 @@ import SfpCommand from '../../SfpCommand';
 const Table = require('cli-table');
 import { ZERO_BORDER_TABLE } from '../../ui/TableConstants';
 import { Flags } from '@oclif/core';
-import { arrayFlagSfdxStyle, loglevel, orgApiVersionFlagSfdxStyle, requiredUserNameFlag } from '../../flags/sfdxflags';
+import { arrayFlagSfdxStyle, loglevel, orgApiVersionFlagSfdxStyle, optionalUserNameFlag } from '../../flags/sfdxflags';
 
 Messages.importMessagesDirectory(__dirname);
 
@@ -49,7 +49,7 @@ export default class Reconcile extends SfpCommand {
             description: messages.getMessage('sourceonlyFlagDescription'),
             required: false,
         }),
-        targetorg: requiredUserNameFlag,
+        targetorg: optionalUserNameFlag,
         'apiversion': orgApiVersionFlagSfdxStyle,
         loglevel,
         
@@ -70,7 +70,7 @@ export default class Reconcile extends SfpCommand {
 
         if (!this.flags.sourceonly) {
             if (_.isNil(this.flags.targetorg)) {
-                throw new Error('Either set sourceonly flag or provide and org for reconcile');
+                throw new Error('Specify --sourceonly or --targetorg to reconcile profiles.');
             } else {
                 this.org = await Org.create({ aliasOrUsername: this.flags.targetorg });
             }
@@ -82,39 +82,18 @@ export default class Reconcile extends SfpCommand {
             Sfpowerkit.setDefaultFolder(argFolder[0]);
         }
 
-        let result = [];
-
-        try {
-            //@ts-ignore
-            let profileReconciler = new ProfileReconcile(this.org);
-            let reconcileProfiles = await profileReconciler.reconcile(
-                argFolder,
-                argProfileList || [],
-                this.flags.destfolder
-            );
-
-            // Return an object to be displayed with --json
-
-            reconcileProfiles.forEach((file) => {
-                result.push({
-                    state: 'Cleaned',
-                    fullName: path.basename(file, METADATA_INFO.Profile.sourceExtension),
-                    type: 'Profile',
-                    path: path.relative(process.cwd(), file),
-                });
-            });
-        } catch (err) {
-            SFPLogger.log(err, LoggerLevel.ERROR);
-
-            SFPLogger.log(
-                'An error occured during profile reconcile. You can rerun the command after a moment.',
-                LoggerLevel.ERROR
-            );
-        }
-            const table = new Table({
-                head: ['State', 'Full Name', 'Type', 'Path'],
-                chars: ZERO_BORDER_TABLE,
-            });
+        const reconciler = new ProfileReconcile(this.org);
+        const files = await reconciler.reconcile(argFolder, argProfileList || [], this.flags.destfolder);
+        const result = files.map(file => ({
+            state: 'Cleaned',
+            fullName: path.basename(file, METADATA_INFO.Profile.sourceExtension),
+            type: 'Profile',
+            path: path.relative(process.cwd(), file),
+        }));
+        const table = new Table({
+            head: ['State', 'Full Name', 'Type', 'Path'],
+            chars: ZERO_BORDER_TABLE,
+        });
         for (let res of result) {
             table.push([res.state, res.fullName, res.type, res.path]);
         }
