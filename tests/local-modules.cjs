@@ -27,10 +27,10 @@ test('profile cache handles misses and replaces existing JSON', t => {
     assert.deepEqual(cache.get('p'), { enabled: true });
 });
 
-test('merge updates a singleton application and sorts new entries', () => {
+test('merge updates a singleton application and sorts new entries', async () => {
     const profile = { applicationVisibilities: { application: 'B', visible: false } };
     const apps = [{ application: 'A', visible: true }, { application: 'B', visible: true }];
-    const result = Merge.prototype.mergeApps(profile, apps);
+    const result = await new Merge().mergeProfile(profile, { applicationVisibilities: apps });
     assert.deepEqual(result.applicationVisibilities.map(a => [a.application, a.visible]), [['A', true], ['B', true]]);
 });
 
@@ -43,22 +43,85 @@ test('nested report names use Salesforce separators on both platforms', () => {
 });
 test('large profile queries combine permission batches by Id regardless of row order', async () => {
     const Retriever = require('../vendor/sfprofiles/lib/impl/metadata/retriever/profileRetriever').default;
-    const fields = Array.from({ length: 165 }, (_, i) => ({ name: 'Permissions' + i }));
-    const queries = [];
+    const fields = Array.from({ length: 420 }, (_, i) => ({ name: 'PermissionsManageServiceConsoleConfiguration' + i }));
+    let page = 0;
     const retriever = new Retriever({
         sobject: () => ({ describe: async () => ({ fields }) }),
         query: async query => {
-            queries.push(query);
-            const names = query.match(/Permissions\d+/g);
+            assert.ok(encodeURIComponent(query).length < 16000, 'request exceeds the simulated URI limit');
+            page++;
+            const names = query.match(/PermissionsManageServiceConsoleConfiguration\d+/g);
             const records = ['a', 'b'].map(Id => ({
                 Id, ...Object.fromEntries(names.map(name => [name, Id === 'a']))
             }));
-            return { done: true, records: queries.length % 2 ? records : records.reverse() };
+            return { done: true, records: page % 2 ? records : records.reverse() };
         }
     });
     const result = await retriever.fetchPermissionsWithValue(['Admin', 'Standard']);
-    assert.equal(queries.length, 3);
+    assert.deepEqual(result.map(row => row.Id).sort(), ['a', 'b']);
     for (const row of result) {
         for (const { name } of fields) assert.equal(row[name], row.Id === 'a');
     }
+});
+
+const ProfileWriter = require('../vendor/sfprofiles/lib/impl/metadata/writer/profileWriter').default;
+const { parseStringPromise } = require('xml2js');
+
+// Exercise the same singleton XML representation that is read from a project.
+async function mergeXml(xml, changes) {
+    const writer = new ProfileWriter();
+    const local = await parseStringPromise(xml, { explicitArray: false });
+    const merged = await new Merge().mergeProfile(writer.toProfile(local.Profile), changes);
+    return writer.toXml(merged);
+}
+
+for (const [section, key, revoked, granted] of [
+    ['classAccesses', 'apexClass', 'RefundController', 'OrderController'],
+    ['pageAccesses', 'apexPage', 'RefundPage', 'OrderPage'],
+    ['userPermissions', 'name', 'ModifyAllData', 'RunReports'],
+    ['customPermissions', 'name', 'ApproveRefunds', 'ReadOrders'],
+    ['customMetadataTypeAccesses', 'name', 'Finance__mdt', 'Inventory__mdt'],
+    ['customSettingAccesses', 'name', 'Billing__c', 'Shipping__c'],
+    ['flowAccesses', 'flow', 'AuthorizePayment', 'ViewPayment'],
+    ['externalDataSourceAccesses', 'externalDataSource', 'Payroll', 'Catalog'],
+]) {
+    test(section + ' - apply revocations and grants exactly once across repeated merges', async () => {
+        const original = '<Profile><' + section + '><' + key + '>' + revoked + '</' + key +
+            '><enabled>true</enabled></' + section + '></Profile>';
+        const changes = { [section]: [{ [key]: granted, enabled: true }, { [key]: revoked, enabled: false }] };
+        const first = await mergeXml(original, changes);
+        const second = await mergeXml(first, changes);
+        const { Profile } = await parseStringPromise(second, { explicitArray: false });
+        const entries = Profile[section].map(entry => [entry[key], entry.enabled]);
+        assert.deepEqual(entries.sort(), [[revoked, 'false'], [granted, 'true']].sort());
+        assert.equal(second, first);
+    });
+}
+
+test('changing one field leaves unrelated account access and profile descriptions intact', async () => {
+    const xml = await mergeXml(`<Profile>
+        <description>Support &amp; Billing</description>
+        <fieldPermissions><field>Account.Phone</field><editable>true</editable><readable>true</readable></fieldPermissions>
+        <fieldPermissions><field>Account.Website</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    </Profile>`, { fieldPermissions: [{ field: 'Account.Phone', editable: false, readable: true }] });
+    const { Profile } = await parseStringPromise(xml, { explicitArray: false });
+    assert.equal(Profile.description, 'Support & Billing');
+    assert.deepEqual(Profile.fieldPermissions, [
+        { field: 'Account.Phone', editable: 'false', readable: 'true' },
+        { field: 'Account.Website', editable: 'true', readable: 'true' },
+    ]);
+});
+
+test('replacing Account layouts keeps Contact and distinct record type assignments', async () => {
+    const contact = { layout: 'Contact-Support' };
+    const account = [
+        { layout: 'Account-Service', recordType: 'Account.Business' },
+        { layout: 'Account-Service', recordType: 'Account.Consumer' },
+    ];
+    const result = await new Merge().mergeProfile(
+        { layoutAssignments: [contact, { layout: 'Account-Legacy' }] },
+        { layoutAssignments: account }
+    );
+    assert.equal(result.layoutAssignments.length, 3);
+    assert.deepEqual(new Set(result.layoutAssignments), new Set([contact, ...account]));
 });
