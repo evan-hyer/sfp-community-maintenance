@@ -1,5 +1,12 @@
 # Changelog
 
+## [39.8.2](https://github.com/evan-hyer/sfp-community-maintenance/compare/sfp-v39.8.1...sfp-v39.8.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* upgrade Salesforce, oclif, Apex, TypeScript and Jest dependencies ([#8](https://github.com/evan-hyer/sfp-community-maintenance/issues/8)) ([7c882bf](https://github.com/evan-hyer/sfp-community-maintenance/commit/7c882bf2a1c94ba5dff404fb6aa7f53a75e9528c))
+
 ## [39.8.1](https://github.com/evan-hyer/sfp-community-maintenance/compare/sfp-v39.8.0...sfp-v39.8.1) (2026-12-30)
 
 
