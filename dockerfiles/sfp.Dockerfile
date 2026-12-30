@@ -1,9 +1,9 @@
 FROM ubuntu:24.04
 
 
-ARG SF_CLI_VERSION=2.100.4
-ARG BROWSERFORCE_VERSION=5.0.0
-ARG SFDMU_VERSION=4.38.0
+ARG SF_CLI_VERSION=2.162.7
+ARG BROWSERFORCE_VERSION=7.2.2
+ARG SFDMU_VERSION=5.8.0
 ARG GIT_COMMIT
 ARG NODE_MAJOR=26
 ARG SFP_VERSION
@@ -90,7 +90,7 @@ RUN npm install --global yarn --omit-dev \
 # Install SF cli and sfpowerscripts
 RUN npm install --global --omit=dev \
     @salesforce/cli@${SF_CLI_VERSION} \
-    @flxbl-io/sfp@${SFP_VERSION} \
+    @evan-hyer/sfp@${SFP_VERSION} \
     && npm cache clean --force
 
 
@@ -123,7 +123,7 @@ RUN mkdir -p $XDG_DATA_HOME && \
 # Install sfdx plugins
 RUN echo 'y' | sf plugins:install sfdx-browserforce-plugin@${BROWSERFORCE_VERSION} \
     && echo 'y' | sf plugins:install sfdmu@${SFDMU_VERSION} \
-    && echo 'y' | sf plugins:install @salesforce/sfdx-scanner@4.7.0 \
+    && echo 'y' | sf plugins:install @salesforce/sfdx-scanner@4.12.0 \
     && yarn cache clean --all 
 
 # Set some sane behaviour in container

@@ -30,6 +30,7 @@ on:
 # Merge to Develop, create builds   
 jobs: 
   release-please:
+    if: github.repository == 'flxbl-io/sfp'
     outputs:
       continue: ${{ steps.release.outputs.releases_created }}
       released_version: ${{ steps.release.outputs.major || steps.release.outputs.minor || steps.release.outputs.patch }}

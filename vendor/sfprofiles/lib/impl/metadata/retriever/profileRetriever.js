@@ -301,12 +301,19 @@ class ProfileRetriever {
                 permissions.push(fieldName.trim());
             }
         });
-        let permissionStr = permissions.join(', ');
-        let query = `SELECT Id, Name, ${permissionStr} FROM Profile WHERE Name IN ('${profileNames.join("','")}')`;
-        query = decodeURIComponent(query);
-        let executor = new queryExecutor_1.default(this.conn);
-        let profiles = await executor.executeQuery(query, false);
-        return profiles;
+        // REST SOQL is sent in the URL. Large orgs can expose hundreds of permissions.
+        const names = profileNames.map(name => decodeURIComponent(name)
+            .replaceAll("\\", "\\\\").replaceAll("'", "\\'"));
+        const executor = new queryExecutor_1.default(this.conn);
+        const byId = new Map();
+        for (let offset = 0; offset < permissions.length; offset += 80) {
+            const fields = permissions.slice(offset, offset + 80).join(', ');
+            const query = "SELECT Id, Name, " + fields + " FROM Profile WHERE Name IN ('" + names.join("','") + "')";
+            for (const row of await executor.executeQuery(query, false)) {
+                byId.set(row.Id, Object.assign(byId.get(row.Id) || {}, row));
+            }
+        }
+        return Array.from(byId.values());
     }
 }
 ProfileRetriever.supportedMetadataTypes = [
