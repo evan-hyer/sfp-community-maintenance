@@ -12,22 +12,29 @@ on:
 # Jobs to be executed
 jobs:
     validate:
-        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, windows-latest]
+                node: [24, 26]
+        runs-on: ${{ matrix.os }}
         steps:
           - uses: actions/checkout@v3
           - name: Use Node.js
             uses: actions/setup-node@v3
             with:
-              node-version: '20'
+              node-version: ${{ matrix.node }}
               registry-url: 'https://registry.npmjs.org'
 
           - name: 'Install Dependencies'
-            run: npm i         
+            run: npm ci
 
           - run: npm run build
+          - run: node --test tests/local-modules.cjs
           - run: npm run test -- --colors
 
           - name: Upload coverage reports to Codecov
+            if: matrix.os == 'ubuntu-latest' && matrix.node == 26
             uses: codecov/codecov-action@v3
             env:
              CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
