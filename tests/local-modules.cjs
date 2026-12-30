@@ -41,3 +41,24 @@ test('nested report names use Salesforce separators on both platforms', () => {
         assert.equal(MetadataFiles.getMemberNameFromFilepath(file, 'Report'), 'Finance/Annual/Sales');
     }
 });
+test('large profile queries combine permission batches by Id regardless of row order', async () => {
+    const Retriever = require('../vendor/sfprofiles/lib/impl/metadata/retriever/profileRetriever').default;
+    const fields = Array.from({ length: 165 }, (_, i) => ({ name: 'Permissions' + i }));
+    const queries = [];
+    const retriever = new Retriever({
+        sobject: () => ({ describe: async () => ({ fields }) }),
+        query: async query => {
+            queries.push(query);
+            const names = query.match(/Permissions\d+/g);
+            const records = ['a', 'b'].map(Id => ({
+                Id, ...Object.fromEntries(names.map(name => [name, Id === 'a']))
+            }));
+            return { done: true, records: queries.length % 2 ? records : records.reverse() };
+        }
+    });
+    const result = await retriever.fetchPermissionsWithValue(['Admin', 'Standard']);
+    assert.equal(queries.length, 3);
+    for (const row of result) {
+        for (const { name } of fields) assert.equal(row[name], row.Id === 'a');
+    }
+});

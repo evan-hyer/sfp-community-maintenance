@@ -57,7 +57,7 @@ RUN mkdir -p /etc/apt/keyrings \
 
 # Install sfp
 RUN npm install --global --omit=dev \
-    @flxbl-io/sfp@${SFP_VERSION} 
+    @evan-hyer/sfp@${SFP_VERSION}
 
 WORKDIR /root
 

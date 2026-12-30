@@ -1,0 +1,57 @@
+name: Publish community CLI
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact package.json version to publish
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency: npm-community-release
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [24, 26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm run build
+      - run: node --test tests/local-modules.cjs
+      - run: npm test -- --runInBand
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Verify release identity
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          test "$(node -p 'require("./package.json").name')" = '@evan-hyer/sfp'
+          test "$(node -p 'require("./package.json").version')" = "$VERSION"
+      - run: npm ci
+      - run: npm run build
+      - name: Smoke test and publish the same tarball
+        run: |
+          archive=$(npm pack --silent | tail -1)
+          npm install --prefix "$RUNNER_TEMP/consumer" --omit=dev "$PWD/$archive"
+          "$RUNNER_TEMP/consumer/node_modules/.bin/sfp" profile:retrieve --help
+          npm publish "$archive" --access public --registry=https://registry.npmjs.org/

@@ -1,5 +1,5 @@
 {
-    "name": "@flxbl-io/sfp",
+    "name": "@evan-hyer/sfp",
     "description": "sfp is a CLI tool to help you manage your Salesforce projects in an artifact centric model",
     "version": "39.8.0",
     "license": "MIT",
@@ -9,9 +9,10 @@
         "sfp": "./bin/run",
         "sfpowerscripts": "./bin/run"
     },
-    "bugs": "https://github.com/flxbl-io/sfp/issues",
+    "bugs": "https://github.com/evan-hyer/sfp-community-maintenance/issues",
     "publishConfig": {
-        "access": "public"
+        "access": "public",
+        "registry": "https://registry.npmjs.org/"
     },
     "dependencies": {
         "@apexdevtools/apex-parser": "^4.4.1",
@@ -112,7 +113,7 @@
         "/oclif.manifest.json",
         "/vendor/sfprofiles"
     ],
-    "homepage": "https://github.com/flxbl-io/sfp",
+    "homepage": "https://github.com/evan-hyer/sfp-community-maintenance#readme",
     "keywords": [
         "flxblio",
         "sfp-cli",
@@ -185,14 +186,13 @@
     },
     "repository": {
         "type": "git",
-        "url": "https://github.com/flxbl-io/sfp.git",
-        "directory": "packages/sfp-cli"
+        "url": "git+https://github.com/evan-hyer/sfp-community-maintenance.git"
     },
     "scripts": {
         "prepare": "husky",
         "watch": "npm run compile -- --watch",
         "build": "npm run clean && npm run compile",
-        "docs": "oclif readme --no-aliases --multi --dir=docs --repository-prefix https://github.com/flxbl-io/sfp",
+        "docs": "oclif readme --no-aliases --multi --dir=docs --repository-prefix https://github.com/evan-hyer/sfp-community-maintenance",
         "manifest": "oclif manifest",
         "clean": "rimraf ./lib && rimraf tsconfig.tsbuildinfo",
         "compile": "tsc -b tsconfig.json",
