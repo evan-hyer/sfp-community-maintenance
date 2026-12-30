@@ -67,7 +67,7 @@ describe('Given a project directory or sfdx-project.json with multiple packages'
     it('Throws an error, if the package id is missing in PackageAlias', () => {
         expect(() => {
             ProjectConfig.getPackageId(sfdx_project, 'bi2');
-        }).toThrowError('No Package Id found in sfdx-project.json. Please ensure package alias have the package added');
+        }).toThrow('No Package Id found in sfdx-project.json. Please ensure package alias have the package added');
     });
 
     it('Fetches all the package', () => {

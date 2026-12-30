@@ -1,4 +1,3 @@
-import { jest, expect } from '@jest/globals';
 import DestructiveManifestPathFetcher from '../../../../src/core/package/propertyFetchers/DestructiveManifestPathFetcher';
 import SfpPackage from '../../../../src/core/package/SfpPackage';
 const fs = require('fs-extra');

@@ -49,7 +49,7 @@ describe('Provided an apex test suite from a source directory', () => {
 
         let apexTestSuite = new ApexTestSuite(`dir`, `test`);
 
-        expect(apexTestSuite.getConstituentClasses()).rejects.toThrowError();
+        expect(apexTestSuite.getConstituentClasses()).rejects.toThrow();
     });
 
     it('should return apexclass even if there is only one', () => {

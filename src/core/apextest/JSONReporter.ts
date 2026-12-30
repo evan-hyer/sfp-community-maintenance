@@ -4,7 +4,7 @@
  * Licensed under the BSD 3-Clause license.
  * For full license text, see LICENSE.txt file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import { ApexTestResultData, ApexTestResultOutcome, TestResult } from '@salesforce/apex-node';
+import { ApexTestResultData, ApexTestOutcome, TestResult } from '@salesforce/apex-node';
 
 export type CliJsonFormat = {
     summary: object;
@@ -19,7 +19,7 @@ type CliTestResult = {
     Message: string;
     AsyncApexJobId: string;
     MethodName: string;
-    Outcome: ApexTestResultOutcome;
+    Outcome: ApexTestOutcome;
     ApexClass: { Id: string; Name: string; NamespacePrefix: string };
     RunTime: number;
     FullName: string;

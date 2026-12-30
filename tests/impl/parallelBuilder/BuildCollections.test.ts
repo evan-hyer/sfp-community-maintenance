@@ -1,4 +1,3 @@
-import { jest, expect } from '@jest/globals';
 import BuildCollections from '../../../src/impl/parallelBuilder/BuildCollections';
 
 let packageManifest = null;
@@ -29,14 +28,14 @@ describe('Given a BuildCollections class', () => {
         packageManifest = packageManifestWithError1;
         expect(() => {
             new BuildCollections(null);
-        }).toThrowError(`Package 'UNKNOWN' in collection UNKNOWN,core is not a valid package`);
+        }).toThrow(`Package 'UNKNOWN' in collection UNKNOWN,core is not a valid package`);
     });
 
     it("should throw an error when received 'buildCollection' property is not an array", () => {
         packageManifest = packageManifestWithError2;
         expect(() => {
             new BuildCollections(null);
-        }).toThrowError(`Property 'buildCollection' must be of type Array. Received core`);
+        }).toThrow(`Property 'buildCollection' must be of type Array. Received core`);
     });
 });
 

@@ -88,6 +88,6 @@ describe('Given an Undirected Graph class', () => {
         let graph = new UndirectedGraph();
         expect(() => {
             graph.dfs('A');
-        }).toThrowError("Vertex 'A' does not exist");
+        }).toThrow("Vertex 'A' does not exist");
     });
 });

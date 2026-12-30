@@ -102,10 +102,9 @@ export default class ArtifactFetcher {
         let unzippedArtifactsDirectory: string = `.sfpowerscripts/unzippedArtifacts/${this.makefolderid(8)}`;
         fs.mkdirpSync(unzippedArtifactsDirectory);
 
-        tar.x({
+        tar.extractSync({
             file: artifact,
             cwd: unzippedArtifactsDirectory,
-            sync: true,
         });
 
         let packageMetadataFilePath = path.join(unzippedArtifactsDirectory, 'package', 'artifact_metadata.json');

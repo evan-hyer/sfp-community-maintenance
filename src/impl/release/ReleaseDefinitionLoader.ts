@@ -1,6 +1,6 @@
 import ReleaseDefinition from './ReleaseDefinition';
 import Ajv from 'ajv';
-const yaml = require('js-yaml');
+import { loadConfig } from '../../utils/ConfigYaml';
 import lodash = require('lodash');
 import get18DigitSalesforceId from '../../utils/Get18DigitSalesforceId';
 import Git from '../../core/git/Git';
@@ -33,9 +33,9 @@ export default class ReleaseDefinitionLoader {
                 let git = await Git.initiateRepo();
                 await git.fetch();
                 let releaseFile = await git.show([pathToReleaseDefinition]);
-                releaseDefinition = yaml.load(releaseFile);
+                releaseDefinition = loadConfig(releaseFile);
             } else {
-                releaseDefinition = yaml.load(fs.readFileSync(pathToReleaseDefinition, 'UTF8'));
+                releaseDefinition = loadConfig(fs.readFileSync(pathToReleaseDefinition, 'UTF8'));
             }
         } catch (error) {
             throw new Error(`Unable to read the release definition file due to ${JSON.stringify(error)}`);

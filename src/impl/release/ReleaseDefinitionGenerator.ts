@@ -10,7 +10,7 @@ import { LoggerLevel } from '@flxbl-io/sfp-logger';
 import Git from '../../core/git/Git';
 import GitTags from '../../core/git/GitTags';
 const retry = require('async-retry');
-const yaml = require('js-yaml');
+import { loadConfig, dumpRelease } from '../../utils/ConfigYaml';
 const path = require('path');
 
 export default class ReleaseDefinitionGenerator {
@@ -33,7 +33,7 @@ export default class ReleaseDefinitionGenerator {
         private forcePush: boolean = false,
         private inMemoryMode:boolean = false
     ) {
-        this._releaseConfiguration = yaml.load(fs.readFileSync(pathToReleaseDefinition, 'utf8'));
+        this._releaseConfiguration = loadConfig(fs.readFileSync(pathToReleaseDefinition, 'utf8'));
         this.validateReleaseDefinitionGeneratorConfig(this._releaseConfiguration);
 
 
@@ -219,12 +219,7 @@ export default class ReleaseDefinitionGenerator {
         if(this.inMemoryMode)
          return releaseDefinition;
 
-        let releaseDefinitonYAML = yaml.dump(releaseDefinition, {
-            styles: {
-                '!!null': 'canonical', // dump null as ~
-            },
-            sortKeys: false, // sort object keys
-        });
+        let releaseDefinitonYAML = dumpRelease(releaseDefinition);
 
         SFPLogger.log(COLOR_HEADER(`------------Generated Release Definition for ${this.releaseName}----------------`));
         SFPLogger.log(``);

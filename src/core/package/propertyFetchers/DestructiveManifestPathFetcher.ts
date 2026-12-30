@@ -1,4 +1,4 @@
-import * as fs from 'fs-extra';
+import fs from 'fs-extra';
 import SfpPackage from '../SfpPackage';
 import PropertyFetcher from './PropertyFetcher';
 import xml2json from '../../utils/xml2json';

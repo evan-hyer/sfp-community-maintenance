@@ -26,7 +26,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.COLOR_KEY_VALUE = exports.COLOR_KEY_MESSAGE = exports.COLOR_TIME = exports.COLOR_SUCCESS = exports.COLOR_HEADER = exports.COLOR_DEBUG = exports.COLOR_TRACE = exports.COLOR_INFO = exports.COLOR_WARNING = exports.COLOR_ERROR = exports.FileLogger = exports.VoidLogger = exports.ConsoleLogger = exports.LoggerType = exports.LoggerLevel = void 0;
 const fs = __importStar(require("fs-extra"));
 const os_1 = require("os");
-const chalk = require("chalk");
+const chalk = require("chalk").default;
 var LoggerLevel;
 (function (LoggerLevel) {
     LoggerLevel[LoggerLevel["TRACE"] = 10] = "TRACE";
@@ -73,7 +73,7 @@ class FileLogger {
 }
 exports.FileLogger = FileLogger;
 exports.COLOR_ERROR = chalk.bold.red;
-exports.COLOR_WARNING = chalk.keyword('orange');
+exports.COLOR_WARNING = chalk.hex('#FFA500');
 exports.COLOR_INFO = chalk.white;
 exports.COLOR_TRACE = chalk.gray;
 exports.COLOR_DEBUG = chalk.blue;

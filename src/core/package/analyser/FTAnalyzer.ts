@@ -1,6 +1,6 @@
 import path from 'path';
-import * as fs from 'fs-extra';
-import * as yaml from 'js-yaml';
+import fs from 'fs-extra';
+import { loadConfig } from '../../../utils/ConfigYaml';
 import { ComponentSet, registry } from '@salesforce/source-deploy-retrieve';
 import SfpPackage, { PackageType } from '../SfpPackage';
 import { PackageAnalyzer } from './PackageAnalyzer';
@@ -28,7 +28,7 @@ export default class FTAnalyser implements PackageAnalyzer {
             //read components mentioned in yaml
             if (fs.existsSync(ftYamlPath)) {
                 //convert yaml to json
-                ftFields = yaml.load(fs.readFileSync(ftYamlPath, { encoding: 'utf-8' })) as {[key: string]: string[]};
+                ftFields = loadConfig(fs.readFileSync(ftYamlPath, { encoding: 'utf-8' })) as {[key: string]: string[]};
             }
 
 

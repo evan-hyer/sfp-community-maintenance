@@ -79,15 +79,6 @@ class ProfileReconcile extends profileActions_1.default {
                     let temparray = profilesToReconcile.slice(i, i + chunk);
                     sfp_logger_1.default.log(`Initiated Profile reconcile thread :${workerCount}  with a chunk of ${temparray.length} profiles`, sfp_logger_1.LoggerLevel.INFO);
                     sfp_logger_1.default.log(`Profiles queued in thread :${workerCount} :`, sfp_logger_1.LoggerLevel.INFO);
-                    let reconcileWorkerFile;
-                    //Switch to typescript while run locally using sfdx link, for debugging, else switch to js
-                    if (fs.existsSync(path.resolve(__dirname, `./reconcileWorker.js`))) {
-                        reconcileWorkerFile = `./reconcileWorker.js`;
-                    }
-                    else {
-                        reconcileWorkerFile = `./reconcileWorker.ts`;
-                    }
-                    sfp_logger_1.default.log(`reconcileWorkerFile: ${reconcileWorkerFile}`, sfp_logger_1.LoggerLevel.TRACE);
                     const workerData = {
                         profileChunk: temparray,
                         destFolder: destFolder,
@@ -95,7 +86,7 @@ class ProfileReconcile extends profileActions_1.default {
                         loglevel: sfp_logger_1.default.logLevel,
                         isJsonFormatEnabled: sfpowerkit_1.Sfpowerkit.isJsonFormatEnabled,
                         isSourceOnly: metadataFiles_1.default.sourceOnly,
-                        path: reconcileWorkerFile,
+                        path: './reconcileWorker.js',
                     };
                     const worker = new worker_threads_1.Worker(path.resolve(__dirname, './worker.js'), {
                         workerData

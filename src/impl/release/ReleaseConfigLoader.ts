@@ -3,7 +3,7 @@ import ProjectConfig from '../../core/project/ProjectConfig';
 import Ajv, { _ } from 'ajv';
 import ReleaseConfig from './ReleaseConfig';
 import lodash = require('lodash');
-const yaml = require('js-yaml');
+import { loadConfig } from '../../utils/ConfigYaml';
 import { Logger } from '@flxbl-io/sfp-logger';
 const path = require('path');
 
@@ -16,7 +16,7 @@ export default class ReleaseConfigLoader {
     }
 
     public constructor(private logger: Logger, pathToReleaseDefinition: string, private isExplicitDependencyCheckEnabled:boolean=false) {
-        this._releaseConfig = yaml.load(fs.readFileSync(pathToReleaseDefinition, 'utf8'));
+        this._releaseConfig = loadConfig(fs.readFileSync(pathToReleaseDefinition, 'utf8'));
         this.validateReleaseDefinitionGeneratorConfig(this._releaseConfig);
 
         // Easy to handle here than with schema

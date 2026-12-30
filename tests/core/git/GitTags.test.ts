@@ -1,4 +1,3 @@
-import { jest, expect } from '@jest/globals';
 import GitTags from '../../../src/core/git/GitTags';
 import Git from '../../../src/core/git/Git';
 
