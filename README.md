@@ -1,193 +1,83 @@
-# ⚠️ End of Life Notice - May 2026
+# sfp Community Maintenance
 
-> **sfp Community Edition will be sunset in May 2026.**
+[![npm version](https://img.shields.io/npm/v/@evan-hyer/sfp.svg)](https://www.npmjs.com/package/@evan-hyer/sfp)
+[![Release workflow](https://github.com/evan-hyer/sfp-community-maintenance/actions/workflows/publish-community.yml/badge.svg?branch=main)](https://github.com/evan-hyer/sfp-community-maintenance/actions/workflows/publish-community.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/evan-hyer/sfp-community-maintenance/blob/main/LICENSE)
 
-Thank you for being part of the flxbl community over the last 6 years. It's been a great experience building this out alongside all of you—starting from an Azure DevOps extension put together in a weekend, to a plugin, and eventually to a CLI. Today we have 300+ orgs using it in their CI/CD workflows.
+sfp is a command-line tool for modular Salesforce projects. Build versioned artifacts from code and metadata, validate changes against a Salesforce org, and deploy the same artifacts across environments.
 
-Over the last 2 years, as we started building sfp pro (initially as a means to sustain the overall project), we didn't anticipate the extent of changes we'd introduce to support developers with an experience that removes the need to pause and ponder—staying in your natural flow. We introduced codev and sfp server. sfp server is rapidly evolving into our vision of "devhub++", with codev providing the visual interface on web/desktop and sfp pro cli providing the CLI interface. We're hoping to promote sfp server and codev from beta to v1 at the beginning of April.
+This repository independently maintains a fork of [flxbl's sfp Community Edition](https://github.com/flxbl-io/sfp). The May 2026 sunset notice applied to the upstream project. This fork publishes **[@evan-hyer/sfp](https://www.npmjs.com/package/@evan-hyer/sfp)** and maintains the [logger](vendor/sfp-logger) and [profile tools](vendor/sfprofiles) in this repository.
 
-All of this means the architecture has changed drastically—community and pro are now two entirely different codebases. The community edition has to be maintained independently, and to be transparent, we haven't been able to ship new features to the community for a while now. It's also become hard to align documentation across both topologies, creating confusion for organisations upgrading or new to the ecosystem.
+## Install and verify
 
-We've decided to sunset sfp community edition by May 2026. Issues and PRs are no longer being accepted. The repo will remain available if you want to fork and maintain it internally—see the build instructions below.
+Use Node.js 24 or newer with npm. CI tests Node.js 24 and 26 on Windows and Linux.
 
-Thanks once again for your understanding and all your contributions.
+~~~sh
+npm install --global @evan-hyer/sfp@latest
+sfp --version
+sfp --help
+~~~
 
-### Timeline
+If you installed the upstream package globally, run `npm uninstall --global @flxbl-io/sfp` before installing this fork. Both packages provide the `sfp` executable. On Windows, use `npm.cmd` and `sfp.cmd` if PowerShell blocks script execution.
 
-| Date | Milestone |
-|------|-----------|
-| January 2026 | Issues and PR intake closed |
-| Feb - April 2026 | Build instructions and Claude instructions added for users who are forking |
-| Early May 2026 | Repository archived, docs updated to focus on new terminology |
+For reproducible CI builds, pin a tested release in your project and commit the lockfile. For example, to use [39.8.2](https://github.com/evan-hyer/sfp-community-maintenance/releases/tag/sfp-v39.8.2), which updated Salesforce, oclif, Apex, TypeScript, and Jest dependencies, run
 
----
+~~~sh
+npm install --save-dev --save-exact @evan-hyer/sfp@39.8.2
+npx sfp --version
+~~~
 
+Run `npm ci` in CI before using `npx sfp`.
 
-```
+## Work with a Salesforce project
 
+From the directory containing `sfdx-project.json`, use the installed CLI's help to check the flags for your version. These examples display help without changing your project or org.
 
-         .----------------.  .----------------.  .----------------.
-        | .--------------. || .--------------. || .--------------. |
-        | |    _______   | || |  _________   | || |   ______     | |
-        | |   /  ___  |  | || | |_   ___  |  | || |  |_   __ \   | |
-        | |  |  (__ \_|  | || |   | |_  \_|  | || |    | |__) |  | |
-        | |   '.___`-.   | || |   |  _|      | || |    |  ___/   | |
-        | |  |`\____) |  | || |  _| |_       | || |   _| |_      | |
-        | |  |_______.'  | || | |_____|      | || |  |_____|     | |
-        | |              | || |              | || |              | |
-        | '--------------' || '--------------' || '--------------' |
-         '----------------'  '----------------'  '----------------'
+~~~sh
+sfp build --help
+sfp validate --help
+sfp profile:retrieve --help
+sfp release --help
+~~~
 
+For commands that connect to an org, authenticate with the [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli) first. For example, `sf org login web --alias my-dev` opens a browser to sign in. Use the alias when selecting the target org.
 
+## Build and test from source
 
-```
-![Version](https://img.shields.io/npm/v/@evan-hyer/sfp.svg)
-[![GitHub stars](https://img.shields.io/github/stars/flxbl-io/sfp)](https://gitHub.com/flxbl-io/sfp/stargazers/)
-[![GitHub contributors](https://img.shields.io/github/contributors/flxbl-io/sfp.svg)](https://github.com/flxbl-io/sfp/graphs/contributors/)
-[![License](https://img.shields.io/badge/license-MIT-green)](https://github.com/flxbl-io/sfp/blob/main/LICENSE)
+Run these commands from the repository root. The local entry point runs your build without replacing a global installation.
 
-[![DeepScan grade](https://deepscan.io/api/teams/23310/projects/26589/branches/848646/badge/grade.svg)](https://deepscan.io/dashboard#view=project&tid=23310&pid=26589&bid=848646)
-[![CodeFactor](https://www.codefactor.io/repository/github/flxbl-io/sfp/badge)](https://www.codefactor.io/repository/github/flxbl-io/sfp)
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fflxbl-io%2Fsfp.svg?type=shield&issueType=license)](https://app.fossa.com/projects/git%2Bgithub.com%2Fflxbl-io%2Fsfp?ref=badge_shield&issueType=license) [![CII Best Practices](https://bestpractices.coreinfrastructure.org/projects/5614/badge)](https://bestpractices.coreinfrastructure.org/projects/5614)
-
-[![Join slack](https://i.imgur.com/FZZmA3g.png)](https://launchpass.com/flxblio)
-
-sfp is an purpose built  cli based tool specifically designed for modular Salesforce development and release management.   sfp is aimed at streamlining and automating the build, test, and deployment processes of Salesforce metadata,  code and data. It extends sf cli functionalities, focusing on artifact-driven development to enhance DevOps practices within Salesforce projects.
-
-## Key Aspects of sfp:
-
-- Artifact-Centric Approach: sfp packages Salesforce code and metadata into artifacts, along with deployment details, ensuring consistent deployments and simplified version management across environments.
-- Best-in-Class Mono Repo Support: Offers robust support for mono repositories, facilitating streamlined development, integration, and collaboration
-- Support for Multiple Package Types: sfp accommodates various Salesforce package types with streamlined commands, enabling modular development, independent versioning, and flexible deployment strategies.
-- Orchestrate Across Entire Lifecycle:  sfp provides an extensive set of functionality across the entire lifecycle of your Salesforce development.
-- End-to-End Observability:  sfp is built with comprehensive metrics that are emitted on every commands providing unparalleled visibility into your ALM process.
-Commands
-
-sfp is comprised of a suite of commands to aid in your end to end development cycle for Salesforce.  Starting with the core commands, you are able to perform  basic work flows to to build and deploy artifacts (locally to start, and to a NPM artifact repository after) across environments through the command line.  As you progress in your understanding of the core commands, you can utilized more advanced commands and flags in your CI/CD platform of choice to drive a more complete release process leveraging release definitions, change logs, metrics and much more.
-
-sfp is constantly evolving and being driven by the passionate community that has embraced our ways of working.  We have introduced key utility commands over the years to solve pain points specific to the Salesforce Platform.  The commands have been successfully tested and used on large enterprise-scale implementations.  As we continue to grow the toolset, we hope to introduced more commands to address the future wave of challenges.
-
-
-#### Installing sfp locally
-
-This community fork requires Node.js 24 or later. Install it with npm.
-
-```
-npm i -g @evan-hyer/sfp
-```
-
-Maintainers can follow the [community release guide](RELEASING.md).
-
-
-#### Docker
-
-Docker images for sfp are available at [GitHub Container Registry](https://github.com/flxbl-io/sfp/pkgs/container/sfp).
-
-We recommend using the sfp docker image to avoid breakages in your CI/CD pipelines due to updates in sfp
-
-#### Build Instructions
-To build sfp execute the following on the terminal:
-```
-cd <sfp directory> # Navigate to the checked out directory
-npm i
+~~~sh
+npm ci
 npm run build
-```
+node bin/run --version
+node bin/run profile:retrieve --help
+node --test tests/local-modules.cjs
+node --test .github/scripts/resolve-release.test.cjs
+npm test
+~~~
 
-To run unit tests
+The Node.js tests check the bundled modules and release selection. The Jest suite runs with coverage. See the [validation workflow](.github/workflows/review.yml) for the full test matrix.
 
-```
-npm run test
-```
+## Run a published version in Docker
 
-To debug and test plugin
+Both Dockerfiles install sfp from npm. Set `SFP_VERSION` to the release you want to test. From the repository root, build the Lite image for the CLI alone or the full image for Salesforce CLI and additional plugins.
 
-```
- cd packages/sfp-cli
- npm link
-```
+~~~sh
+docker build -f dockerfiles/sfp-lite.Dockerfile --build-arg SFP_VERSION=39.8.2 -t sfp-lite:39.8.2 .
+docker run --rm sfp-lite:39.8.2 sfp --version
 
-...
-...
+docker build -f dockerfiles/sfp.Dockerfile --build-arg SFP_VERSION=39.8.2 -t sfp-full:39.8.2 .
+docker run --rm sfp-full:39.8.2 sfp profile:retrieve --help
+~~~
 
-## Building and Testing sfp in Isolation
+These commands check the published package. Use the source instructions above to test local edits.
 
-To ensure consistent and reproducible builds and tests of sfp across different environments, you can leverage Docker to create an isolated container. Assuming you have a `Dockerfile` set up in the sfp package directory, follow these steps:
+## Releases
 
-1. Build the Docker image:
+Release Please uses conventional commits on `main` to propose version and [changelog](CHANGELOG.md) updates in a pull request. Merging that PR creates a [GitHub release](https://github.com/evan-hyer/sfp-community-maintenance/releases) tagged `sfp-v<version>`.
 
-   ```
-   docker build -t sfp .
-   ```
-
-   This command will build a Docker image tagged as `sfp` using the `Dockerfile` in the current directory.
-
-2. Run the Docker container:
-
-   ```
-   docker run -it --rm -v $(pwd):/usr/src/app sfp
-   ```
-
-   This command does the following:
-   - `-it`: Runs the container in interactive mode, allowing you to see the output and interact with the container if needed.
-   - `--rm`: Automatically removes the container when it exits.
-   - `-v $(pwd):/usr/src/app`: Mounts your current directory (the sfp package directory) to `/usr/src/app` inside the container. This allows you to work on the sfp package files locally while running the build and test processes inside the isolated container environment.
-   - `sfp`: Specifies the name of the Docker image to run.
-
-3. Inside the container, the `CMD` instruction defined in the `Dockerfile` will be executed, running sfp's tests and build process.
-
-4. The logs from both the test and build steps will be outputted to the console, allowing you to see the results and any potential issues.
-
-By running the tests and build process inside a Docker container, you ensure that sfp is built and tested in a consistent and isolated environment, regardless of the host machine's setup. This helps prevent issues related to different Node.js versions or system dependencies.
-
-If you want to run the tests and build separately or execute other npm scripts, you can override the default `CMD` instruction by specifying the command after the `docker run` command. For example:
-
-```
-docker run -it --rm -v $(pwd):/usr/src/app sfp npm test
-```
-
-This command will run only the `npm test` command inside the container.
-
-
-...
-
-To simplify building and testing the sfp package inside a Docker container, you can create aliases for the relevant commands. Open your shell configuration file (e.g., `~/.bashrc`, `~/.bash_profile`, or `~/.zshrc`) and add the following lines:
-
-```bash
-alias sfp-build="docker build -t sfp ."
-alias sfp-test="docker run -it --rm -v $(pwd):/usr/src/app sfp 'npm test'"
-alias sfp="docker run -it --rm -v $(pwd):/usr/src/app sfp './bin/run'"
-```
-
-Save the file and reload the shell configuration by running the appropriate command (e.g., `source ~/.bashrc`, `source ~/.bash_profile`, or `source ~/.zshrc`).
-
-Now, you can easily build the sfp package and run the tests inside a Docker container using the defined aliases:
-
-1. Build the sfp package:
-   ```
-   sfp-build
-   ```
-   This command will build the Docker image tagged as `sfp-package` using the `Dockerfile` in the current directory. The `--no-cache` flag ensures that the image is always built from scratch, blowing up the previous image if it exists.
-
-2. Run the sfp tests:
-   ```
-   sfp-test
-   ```
-   This command will execute the `npm test` command inside the sfp Docker container, running the tests in an isolated environment.
-
-By using these aliases, you can quickly build the sfp package and run the tests within a Docker container, ensuring a clean and isolated environment every time.
-
-
-
-...
-
-#### Maintainers
-
-List of Maintainers are available in the [link](https://docs.flxbl.io/about-us)
-
-#### Where do I reach for queries?
-
-Please create an issue in the repo for bugs or utilize GitHub Discussions for other queries. Join our [Slack Community](https://launchpass.com/flxblio) as well.
-
+The [publish workflow](.github/workflows/publish-community.yml) validates the tagged commit on Windows and Linux, installs the npm archive in a clean project, and checks logger resolution and profile command help. It publishes that same archive publicly with provenance and verifies its SHA-512 checksum against npm.
 
 ## License
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fflxblio%2Fsfp.svg?type=large)](https://app.fossa.com/projects/git%2Bgithub.com%2Fflxblio%2Fsfp?ref=badge_large)
+
+[MIT](LICENSE). Copyright 2024 flxbl.io.
