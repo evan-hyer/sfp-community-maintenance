@@ -27,10 +27,10 @@ test('profile cache handles misses and replaces existing JSON', t => {
     assert.deepEqual(cache.get('p'), { enabled: true });
 });
 
-test('merge updates a singleton application and sorts new entries', () => {
+test('merge updates a singleton application and sorts new entries', async () => {
     const profile = { applicationVisibilities: { application: 'B', visible: false } };
     const apps = [{ application: 'A', visible: true }, { application: 'B', visible: true }];
-    const result = Merge.prototype.mergeApps(profile, apps);
+    const result = await new Merge().mergeProfile(profile, { applicationVisibilities: apps });
     assert.deepEqual(result.applicationVisibilities.map(a => [a.application, a.visible]), [['A', true], ['B', true]]);
 });
 
@@ -43,22 +43,126 @@ test('nested report names use Salesforce separators on both platforms', () => {
 });
 test('large profile queries combine permission batches by Id regardless of row order', async () => {
     const Retriever = require('../vendor/sfprofiles/lib/impl/metadata/retriever/profileRetriever').default;
-    const fields = Array.from({ length: 165 }, (_, i) => ({ name: 'Permissions' + i }));
-    const queries = [];
+    const fields = Array.from({ length: 420 }, (_, i) => ({ name: 'PermissionsManageServiceConsoleConfiguration' + i }));
+    let page = 0;
     const retriever = new Retriever({
         sobject: () => ({ describe: async () => ({ fields }) }),
         query: async query => {
-            queries.push(query);
-            const names = query.match(/Permissions\d+/g);
+            assert.ok(encodeURIComponent(query).length < 16000, 'request exceeds the simulated URI limit');
+            page++;
+            const names = query.match(/PermissionsManageServiceConsoleConfiguration\d+/g);
             const records = ['a', 'b'].map(Id => ({
                 Id, ...Object.fromEntries(names.map(name => [name, Id === 'a']))
             }));
-            return { done: true, records: queries.length % 2 ? records : records.reverse() };
+            return { done: true, records: page % 2 ? records : records.reverse() };
         }
     });
     const result = await retriever.fetchPermissionsWithValue(['Admin', 'Standard']);
-    assert.equal(queries.length, 3);
+    assert.deepEqual(result.map(row => row.Id).sort(), ['a', 'b']);
     for (const row of result) {
         for (const { name } of fields) assert.equal(row[name], row.Id === 'a');
     }
+});
+
+const ProfileWriter = require('../vendor/sfprofiles/lib/impl/metadata/writer/profileWriter').default;
+const { parseStringPromise } = require('xml2js');
+
+// Exercise the same singleton XML representation that is read from a project.
+async function mergeXml(xml, changes) {
+    const writer = new ProfileWriter();
+    const local = await parseStringPromise(xml, { explicitArray: false });
+    const merged = await new Merge().mergeProfile(writer.toProfile(local.Profile), changes);
+    return writer.toXml(merged);
+}
+
+for (const [section, key, revoked, granted] of [
+    ['classAccesses', 'apexClass', 'RefundController', 'OrderController'],
+    ['pageAccesses', 'apexPage', 'RefundPage', 'OrderPage'],
+    ['userPermissions', 'name', 'ModifyAllData', 'RunReports'],
+    ['customPermissions', 'name', 'ApproveRefunds', 'ReadOrders'],
+    ['customMetadataTypeAccesses', 'name', 'Finance__mdt', 'Inventory__mdt'],
+    ['customSettingAccesses', 'name', 'Billing__c', 'Shipping__c'],
+    ['flowAccesses', 'flow', 'AuthorizePayment', 'ViewPayment'],
+    ['externalDataSourceAccesses', 'externalDataSource', 'Payroll', 'Catalog'],
+]) {
+    test(section + ' - apply revocations and grants exactly once across repeated merges', async () => {
+        const original = '<Profile><' + section + '><' + key + '>' + revoked + '</' + key +
+            '><enabled>true</enabled></' + section + '></Profile>';
+        const changes = { [section]: [{ [key]: granted, enabled: true }, { [key]: revoked, enabled: false }] };
+        const first = await mergeXml(original, changes);
+        const second = await mergeXml(first, changes);
+        const { Profile } = await parseStringPromise(second, { explicitArray: false });
+        const entries = Profile[section].map(entry => [entry[key], entry.enabled]);
+        assert.deepEqual(entries.sort(), [[revoked, 'false'], [granted, 'true']].sort());
+        assert.equal(second, first);
+    });
+}
+
+test('changing one field leaves unrelated account access and profile descriptions intact', async () => {
+    const xml = await mergeXml(`<Profile>
+        <description>Support &amp; Billing</description>
+        <fieldPermissions><field>Account.Phone</field><editable>true</editable><readable>true</readable></fieldPermissions>
+        <fieldPermissions><field>Account.Website</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    </Profile>`, { fieldPermissions: [{ field: 'Account.Phone', editable: false, readable: true }] });
+    const { Profile } = await parseStringPromise(xml, { explicitArray: false });
+    assert.equal(Profile.description, 'Support & Billing');
+    assert.deepEqual(Profile.fieldPermissions, [
+        { field: 'Account.Phone', editable: 'false', readable: 'true' },
+        { field: 'Account.Website', editable: 'true', readable: 'true' },
+    ]);
+});
+
+test('replacing Account layouts keeps Contact and distinct record type assignments', async () => {
+    const contact = { layout: 'Contact-Support' };
+    const account = [
+        { layout: 'Account-Service', recordType: 'Account.Business' },
+        { layout: 'Account-Service', recordType: 'Account.Consumer' },
+    ];
+    const result = await new Merge().mergeProfile(
+        { layoutAssignments: [contact, { layout: 'Account-Legacy' }] },
+        { layoutAssignments: account }
+    );
+    assert.equal(result.layoutAssignments.length, 3);
+    assert.deepEqual(new Set(result.layoutAssignments), new Set([contact, ...account]));
+});
+
+function profileProject(t, profile) {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'sfp profile '));
+    t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+    const source = path.join(cwd, 'force-app', 'main', 'default');
+    for (const dir of ['profiles', 'classes']) fs.mkdirSync(path.join(source, dir), { recursive: true });
+    fs.writeFileSync(path.join(cwd, 'sfdx-project.json'), JSON.stringify({
+        packageDirectories: [{ path: 'force-app', default: true }], sourceApiVersion: '64.0'
+    }));
+    fs.writeFileSync(path.join(source, 'classes', 'Orders.cls'), 'public class Orders {}');
+    fs.writeFileSync(path.join(source, 'classes', 'Orders.cls-meta.xml'),
+        '<ApexClass xmlns="http://soap.sforce.com/2006/04/metadata"><apiVersion>64.0</apiVersion><status>Active</status></ApexClass>');
+    const filename = 'Support.profile-meta.xml';
+    const input = path.join(source, 'profiles', filename);
+    fs.writeFileSync(input, profile);
+    const output = path.join(cwd, 'clean', filename);
+    const result = require('node:child_process').spawnSync(process.execPath, [
+        path.resolve(__dirname, '../bin/run'), 'profile:reconcile', '--sourceonly',
+        '-f', 'force-app', '-n', 'Support', '-d', 'clean'
+    ], { cwd, encoding: 'utf8', timeout: 60000 });
+    if (result.error) throw result.error;
+    assert.equal(fs.readFileSync(input, 'utf8'), profile, 'destination mode must preserve source XML');
+    return { status: result.status, log: result.stdout + result.stderr, output };
+}
+
+test('offline reconciliation retains only locally available classes without requiring an org', async t => {
+    const result = profileProject(t, `<Profile xmlns="http://soap.sforce.com/2006/04/metadata">
+        <classAccesses><apexClass>Orders</apexClass><enabled>true</enabled></classAccesses>
+        <classAccesses><apexClass>DeletedClass</apexClass><enabled>true</enabled></classAccesses>
+    </Profile>`);
+    assert.equal(result.status, 0, result.log);
+    const { Profile } = await parseStringPromise(fs.readFileSync(result.output, 'utf8'));
+    assert.deepEqual(Profile.classAccesses, [{ apexClass: ['Orders'], enabled: ['true'] }]);
+});
+
+test('invalid profile XML fails the command with the affected filename and no output', t => {
+    const result = profileProject(t, '<Profile><classAccesses></Profile>');
+    assert.notEqual(result.status, 0, result.log);
+    assert.match(result.log, /Support\.profile-meta\.xml/);
+    assert.equal(fs.existsSync(result.output), false);
 });

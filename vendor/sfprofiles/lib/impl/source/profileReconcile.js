@@ -64,6 +64,7 @@ class ProfileReconcile extends profileActions_1.default {
         }
     }
     runWorkers(profilesToReconcile, destFolder) {
+        if (profilesToReconcile.length === 0) return Promise.resolve([]);
         let workerCount = 0;
         let finishedWorkerCount = 0;
         let chunk = 10; // One worker to process 10 profiles
@@ -116,9 +117,7 @@ class ProfileReconcile extends profileActions_1.default {
                     worker.on('exit', (code) => {
                         finishedWorkerCount++;
                         sfp_logger_1.default.log(`Worker stopped with exit code ${code}`, sfp_logger_1.LoggerLevel.TRACE);
-                        if (code !== 0)
-                            //reject(new Error(`Worker stopped with exit code ${code}`));
-                            sfp_logger_1.default.log(`Worker stopped with exit code ${code}`, sfp_logger_1.LoggerLevel.ERROR);
+                        if (code !== 0) return reject(new Error("Profile worker exited with code " + code));
                         if (workerCount === finishedWorkerCount) {
                             resolve(result);
                         }
