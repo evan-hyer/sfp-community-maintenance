@@ -76,6 +76,8 @@ This community fork requires Node.js 24 or later. Install it with npm.
 npm i -g @evan-hyer/sfp
 ```
 
+Maintainers can follow the [community release guide](RELEASING.md).
+
 
 #### Docker
 
