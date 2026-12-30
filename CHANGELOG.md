@@ -1,5 +1,12 @@
 # Changelog
 
+## [39.8.1](https://github.com/evan-hyer/sfp-community-maintenance/compare/sfp-v39.8.0...sfp-v39.8.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* bring tested profile and release fixes from [#4](https://github.com/evan-hyer/sfp-community-maintenance/issues/4) to main ([b962a04](https://github.com/evan-hyer/sfp-community-maintenance/commit/b962a041c0dd84fc470734b7d8c0f948bb2510c1))
+
 ## [39.8.0](https://github.com/flxbl-io/sfp/compare/v39.7.0...v39.8.0) (2025-08-25)
 
 
