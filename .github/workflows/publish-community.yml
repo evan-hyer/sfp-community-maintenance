@@ -1,55 +1,104 @@
-name: Publish community CLI
+name: Release Please and publish community CLI
+
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
-        description: Exact package.json version to publish
-        required: true
+        description: Retry an existing GitHub release (e.g. 39.8.1). Leave blank to run Release Please.
+        required: false
         type: string
 
 permissions:
   contents: read
 
-concurrency: npm-community-release
+concurrency:
+  group: community-release
+  cancel-in-progress: false
 
 jobs:
-  verify:
+  release:
     if: github.ref == 'refs/heads/main'
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        node: [24, 26]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      pr: ${{ steps.please.outputs.pr }}
+      tag: ${{ steps.please.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        id: please
+        if: inputs.version == ''
+        with:
+          target-branch: main
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # Events from GITHUB_TOKEN cannot be relied upon to launch another workflow.
+  check-proposal:
+    needs: release
+    if: needs.release.outputs.pr
+    uses: ./.github/workflows/review.yml
+    with:
+      revision: refs/pull/${{ fromJSON(needs.release.outputs.pr).number }}/head
+
+  resolve:
+    needs: release
+    if: inputs.version || needs.release.outputs.tag
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      version: ${{ steps.resolve.outputs.version }}
+      published: ${{ steps.resolve.outputs.published }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node }}
-      - run: npm ci
-      - run: npm run build
-      - run: node --test tests/local-modules.cjs
-      - run: npm test -- --runInBand
+          node-version: 26
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+          RETRY_VERSION: ${{ inputs.version }}
+        run: node .github/scripts/resolve-release.cjs
+
+  verify:
+    needs: resolve
+    if: needs.resolve.outputs.published == 'false'
+    uses: ./.github/workflows/review.yml
+    with:
+      revision: ${{ needs.resolve.outputs.sha }}
 
   publish:
-    needs: verify
+    needs: [resolve, verify]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 26
       - name: Verify release identity
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.resolve.outputs.version }}
         run: |
           test "$(node -p 'require("./package.json").name')" = '@evan-hyer/sfp'
           test "$(node -p 'require("./package.json").version')" = "$VERSION"
       - run: npm ci
       - run: npm run build
       - name: Smoke test and publish the same tarball
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
         run: |
           archive=$(npm pack --silent | tail -1)
           npm install --prefix "$RUNNER_TEMP/consumer" --omit=dev "$PWD/$archive"
@@ -65,4 +114,19 @@ jobs:
           NODE
           )
           "$RUNNER_TEMP/consumer/node_modules/.bin/sfp" profile:retrieve --help
-          npm publish "$archive" --access public --registry=https://registry.npmjs.org/
+          npm publish "$archive" --access public --provenance --registry=https://registry.npmjs.org/
+          integrity="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          for attempt in {1..40}; do
+            remote=$(npm view "@evan-hyer/sfp@$VERSION" dist.integrity --prefer-online --fetch-retries=0 --fetch-timeout=10000 2>/dev/null || true)
+            if [[ "$remote" == "$integrity" ]]; then
+              echo "Verified @evan-hyer/sfp@$VERSION against the tested tarball." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [[ -n "$remote" ]]; then
+              echo "::error::Registry integrity differs from the tested archive."
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "::error::npm has not exposed the archive yet. Check the registry before retrying."
+          exit 1
