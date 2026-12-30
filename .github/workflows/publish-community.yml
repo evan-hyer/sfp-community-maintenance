@@ -53,5 +53,16 @@ jobs:
         run: |
           archive=$(npm pack --silent | tail -1)
           npm install --prefix "$RUNNER_TEMP/consumer" --omit=dev "$PWD/$archive"
+          (cd "$RUNNER_TEMP/consumer" && node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const { createRequire } = require('node:module');
+          const cli = createRequire(require.resolve('@evan-hyer/sfp/package.json'));
+          const logger = '@flxbl-io/sfp-logger';
+          for (const pkg of ['@flxbl-io/apexlink', '@flxbl-io/sfdx-process-wrapper']) {
+            const dependency = createRequire(cli.resolve(pkg + '/package.json'));
+            assert.equal(dependency.resolve(logger), cli.resolve(logger));
+          }
+          NODE
+          )
           "$RUNNER_TEMP/consumer/node_modules/.bin/sfp" profile:retrieve --help
           npm publish "$archive" --access public --registry=https://registry.npmjs.org/

@@ -12,6 +12,7 @@ on:
 
 jobs:
   build-and-publish-docker:
+    if: github.repository == 'flxbl-io/sfp'
     runs-on: ubuntu-latest
     environment: dev
     permissions:

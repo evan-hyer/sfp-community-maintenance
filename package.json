@@ -111,7 +111,8 @@
         "/scripts",
         "/resources",
         "/oclif.manifest.json",
-        "/vendor/sfprofiles"
+        "/vendor/sfprofiles",
+        "/vendor/sfp-logger"
     ],
     "homepage": "https://github.com/evan-hyer/sfp-community-maintenance#readme",
     "keywords": [
@@ -201,6 +202,8 @@
     },
     "snyk": true,
     "bundleDependencies": [
-        "@flxbl-io/sfp-logger"
+        "@flxbl-io/sfp-logger",
+        "@flxbl-io/apexlink",
+        "@flxbl-io/sfdx-process-wrapper"
     ]
 }
