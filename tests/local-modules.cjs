@@ -166,3 +166,34 @@ test('invalid profile XML fails the command with the affected filename and no ou
     assert.match(result.log, /Support\.profile-meta\.xml/);
     assert.equal(fs.existsSync(result.output), false);
 });
+
+test('CLI version works without Java or deprecated shell invocation', () => {
+    const { execFileSync } = require('node:child_process');
+    const output = execFileSync(process.execPath, ['--throw-deprecation', require.resolve('../bin/run'), '--version'], {
+        env: { ...process.env, JAVA_HOME: '', PATH: '' }, encoding: 'utf8', timeout: 60000,
+    });
+    assert.ok(output.includes(require('../package.json').version));
+});
+
+test('ApexLink reads dependencies from a project with spaces and shell metacharacters', {
+    skip: !process.env.CI && !process.env.JAVA_HOME && require('node:child_process').spawnSync('java', ['-version']).error?.code === 'ENOENT',
+}, async t => {
+    const { apexDependencies } = require('../lib/core/apextest/ApexDependencies');
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sfp & apex-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    fs.mkdirSync(path.join(root, 'force-app'));
+    fs.writeFileSync(path.join(root, 'sfdx-project.json'), JSON.stringify({
+        packageDirectories: [{ path: 'force-app', default: true }], sourceApiVersion: '60.0',
+    }));
+    fs.writeFileSync(path.join(root, 'force-app', 'Invoice.cls'), 'public class Invoice {}');
+    fs.writeFileSync(path.join(root, 'force-app', 'Billing.cls'), 'public class Billing { public Invoice item; }');
+    const report = await apexDependencies(root);
+    assert.ok(report.find(entry => entry.name === 'Billing')?.dependencies.includes('Invoice'), JSON.stringify(report));
+});
+
+test('failed Apex analysis selects all tests instead of silently skipping them', async () => {
+    const Fetcher = require('../lib/core/apextest/ImpactedApexTestClassFetcher').default;
+    const pkg = { apexTestClassses: ['InvoiceTest', 'BillingTest'], workingDirectory: os.tmpdir(), packageDirectory: 'bad\0path' };
+    const fetcher = new Fetcher(pkg, [], { log() {} });
+    assert.deepEqual(await fetcher.getImpactedTestClasses(), pkg.apexTestClassses);
+});

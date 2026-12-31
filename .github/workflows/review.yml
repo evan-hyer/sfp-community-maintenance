@@ -39,6 +39,12 @@ jobs:
 
           - run: node --test .github/scripts/resolve-release.test.cjs
           - run: npm run build
+          - name: Select Java 21 for ApexLink
+            shell: bash
+            run: |
+              echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+              echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+
           - run: node --test tests/local-modules.cjs
           - run: npm run test -- --colors
 
