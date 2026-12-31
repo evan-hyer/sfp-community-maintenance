@@ -42,6 +42,10 @@ sfp release --help
 
 For commands that connect to an org, authenticate with the [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli) first. For example, `sf org login web --alias my-dev` opens a browser to sign in. Use the alias when selecting the target org.
 
+### Apex test impact analysis
+
+ApexLink requires Java 21 or newer. Set `JAVA_HOME` to the JDK directory when using impact analysis or running its integration test. If analysis fails, sfp selects all test classes in the package. General commands such as `sfp --help` do not require Java.
+
 ## Build and test from source
 
 Run these commands from the repository root. The local entry point runs your build without replacing a global installation.
