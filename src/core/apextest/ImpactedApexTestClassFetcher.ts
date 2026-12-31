@@ -1,5 +1,5 @@
 import * as _ from 'lodash';
-import ApexDepedencyCheckImpl from "@flxbl-io/apexlink/lib/ApexDepedencyCheckImpl"
+import { apexDependencies } from './ApexDependencies';
 import Component from '../dependency/Component';
 import SFPLogger, { COLOR_KEY_MESSAGE, COLOR_WARNING, Logger, LoggerLevel } from '@flxbl-io/sfp-logger';
 import SfpPackage, { PackageType } from '../package/SfpPackage';
@@ -29,15 +29,13 @@ export default class ImpactedApexTestClassFetcher {
 
     
        
-        let apexLinkImpl = new ApexDepedencyCheckImpl(this.logger,path.join(this.sfpPackage.workingDirectory, this.sfpPackage.packageDirectory));
-        let dependencies = (await apexLinkImpl.execute()).dependencies;
+        let dependencies = await apexDependencies(path.join(this.sfpPackage.workingDirectory, this.sfpPackage.packageDirectory));
 
         if(dependencies.length==0)
         {
             //go for another attempt
             SFPLogger.log(`No dependencies found, retrying with apexlink,Retrying again`, LoggerLevel.INFO,this.logger);
-            apexLinkImpl = new ApexDepedencyCheckImpl(this.logger,this.sfpPackage.workingDirectory);
-            dependencies = (await apexLinkImpl.execute()).dependencies;
+            dependencies = await apexDependencies(this.sfpPackage.workingDirectory);
         }
 
         SFPLogger.log(`Dependencies: ${JSON.stringify(dependencies)}`, LoggerLevel.INFO,this.logger);
@@ -83,7 +81,7 @@ export default class ImpactedApexTestClassFetcher {
                 LoggerLevel.ERROR,
                 this.logger
             );
-            invalidatedClasses = this.sfpPackage.apexTestClassses;
+            return this.sfpPackage.apexTestClassses;
         }
         return invalidatedTestClasses;
     }
