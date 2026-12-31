@@ -1,5 +1,12 @@
 # Changelog
 
+## [39.8.3](https://github.com/evan-hyer/sfp-community-maintenance/compare/sfp-v39.8.2...sfp-v39.8.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* remove Node 26 startup warning and restore Apex test fallback ([#11](https://github.com/evan-hyer/sfp-community-maintenance/issues/11)) ([60abff8](https://github.com/evan-hyer/sfp-community-maintenance/commit/60abff81f817c2770f538fa0dcd6176474ead5be))
+
 ## [39.8.2](https://github.com/evan-hyer/sfp-community-maintenance/compare/sfp-v39.8.1...sfp-v39.8.2) (2026-12-30)
 
 
